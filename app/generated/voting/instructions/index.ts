@@ -6,6 +6,6 @@
  * @see https://github.com/codama-idl/codama
  */
 
-export * from "./errors";
-export * from "./instructions";
-export * from "./programs";
+export * from "./initializeCandidate";
+export * from "./initializePoll";
+export * from "./vote";

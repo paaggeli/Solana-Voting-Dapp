@@ -1,118 +1,203 @@
-# voting
+# Solana Voting App
 
-Next.js starter with Tailwind CSS, `@solana/react-hooks`, and an Anchor vault program example.
+A on-chain voting dApp built with Anchor and Next.js. This project was created
+while following a Solana development tutorial. The original [tutorial "Solana Developer Bootcamp 2024 - Learn Blockchain and Full Stack Web3 Development - Projects 1-9"](https://www.youtube.com/watch?v=amAq-WHAFs8) used outdated
+tooling for testing and the frontend — this version updates both to use current
+tools and practices.
 
-## Getting Started
+## What was updated from the original tutorial
 
-```shell
-npx -y create-solana-dapp@latest -t solana-foundation/templates/kit/voting
-```
+| Area | Tutorial used | This project uses |
+|---|---|---|
+| Testing | `anchor-bankrun` (deprecated) | `litesvm 0.10.0` |
+| Frontend SDK | No Frontend | `@solana/kit` + `@solana/react-hooks` |
+| Next.js | v14 | v16 |
+| Test runner | TypeScript | Rust native tests |
 
-```shell
-npm install   # Builds program and generates client automatically
-npm run dev
-```
+## What the program does
 
-Open [http://localhost:3000](http://localhost:3000), connect your wallet, and interact with the vault on devnet.
+Users can:
+- **Create polls** — initialize an on-chain poll with a description and start/end timestamps
+- **Add candidates** — add candidates to an existing poll
+- **Vote** — cast a vote for a candidate in a poll
 
-## What's Included
-
-- **Wallet connection** via `@solana/react-hooks` with auto-discovery
-- **SOL Vault program** - deposit and withdraw SOL from a personal PDA vault
-- **Codama-generated client** - type-safe program interactions using `@solana/kit`
-- **Tailwind CSS v4** with light/dark mode
+Each poll and candidate is stored in its own PDA (Program Derived Address) on Solana devnet.
 
 ## Stack
 
-| Layer          | Technology                              |
-| -------------- | --------------------------------------- |
-| Frontend       | Next.js 16, React 19, TypeScript        |
-| Styling        | Tailwind CSS v4                         |
-| Solana Client  | `@solana/client`, `@solana/react-hooks` |
-| Program Client | Codama-generated, `@solana/kit`         |
-| Program        | Anchor (Rust)                           |
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 16, React 19, TypeScript |
+| Styling | Tailwind CSS v4 |
+| Solana Client | `@solana/client`, `@solana/react-hooks`, `@solana/kit` |
+| Program Client | Codama-generated type-safe client |
+| Program | Anchor (Rust) |
+| Testing | LiteSVM (Rust native tests) |
 
 ## Project Structure
-
 ```
 ├── app/
 │   ├── components/
-│   │   ├── providers.tsx      # Solana client setup
-│   │   └── vault-card.tsx     # Vault deposit/withdraw UI
-│   ├── generated/vault/       # Codama-generated program client
-│   └── page.tsx               # Main page
-├── anchor/                    # Anchor workspace
-│   └── programs/vault/        # Vault program (Rust)
-└── codama.json                # Codama client generation config
+│   │   ├── providers.tsx       # Solana client + wallet setup (devnet)
+│   │   └── voting-card.tsx     # Main voting UI component
+│   ├── generated/voting/       # Codama-generated program client
+│   │   ├── accounts/           # Poll and Candidate account types
+│   │   ├── instructions/       # initializePoll, initializeCandidate, vote
+│   │   ├── programs/           # Program address constant
+│   │   └── shared/             # Shared utilities
+│   └── page.tsx                # Main page
+├── anchor/
+│   ├── programs/voting/
+│   │   └── src/
+│   │       ├── lib.rs          # Anchor program (instructions + accounts)
+│   │       └── tests.rs        # LiteSVM tests
+│   └── Anchor.toml             # Anchor workspace config
+└── codama.json                 # Codama client generation config
 ```
 
-## Deploy Your Own Vault
-
-The included vault program is already deployed to devnet. To deploy your own:
-
-### Prerequisites
+## Prerequisites
 
 - [Rust](https://rustup.rs/)
 - [Solana CLI](https://solana.com/docs/intro/installation)
-- [Anchor](https://www.anchor-lang.com/docs/installation)
+- [Anchor CLI](https://www.anchor-lang.com/docs/installation)
+- Node.js 18+
+- A Solana browser wallet extension ([Phantom](https://phantom.app), [Solflare](https://solflare.com) etc.)
+- Devnet SOL — get some free at [faucet.solana.com](https://faucet.solana.com)
 
-### Steps
+## Getting Started
 
-1. **Configure Solana CLI for devnet**
+### 1. Clone and install dependencies
+```bash
+git clone <your-repo-url>
+cd voting
+npm install
+```
 
-   ```bash
-   solana config set --url devnet
-   ```
+### 2. Configure Solana CLI for devnet
+```bash
+solana config set --url devnet
+```
 
-2. **Create a wallet (if needed) and fund it**
+### 3. Create a wallet if you don't have one
+```bash
+solana-keygen new
+solana airdrop 2
+```
 
-   ```bash
-   solana-keygen new
-   solana airdrop 2
-   ```
+### 4. Build the Anchor program
 
-3. **Build and deploy the program**
+This generates a new program keypair automatically:
+```bash
+cd anchor
+anchor build
+```
 
-   ```bash
-   cd anchor
-   anchor build
-   anchor keys sync    # Updates program ID in source
-   anchor build        # Rebuild with new ID
-   anchor deploy
-   cd ..
-   ```
+### 5. Sync the program ID everywhere
 
-4. **Regenerate the client and restart**
-   ```bash
-   npm run setup   # Rebuilds program and regenerates client
-   npm run dev
-   ```
+This updates `declare_id!` in `lib.rs` and the address in `Anchor.toml` automatically:
+```bash
+anchor keys sync
+```
+
+### 6. Build again with the correct program ID
+```bash
+anchor build
+```
+
+### 7. Deploy to devnet
+
+You'll need approximately 2-3 SOL on devnet for deployment:
+```bash
+anchor deploy
+cd ..
+```
+
+### 8. Generate the TypeScript client
+```bash
+npm run codama:js
+```
+
+This reads your program's IDL and generates type-safe TypeScript code in `app/generated/voting/`.
+
+### 9. Run the frontend
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000), connect your wallet, and interact with your voting program on devnet.
+
+---
+
+If you want to do everything in one step after deploying:
+```bash
+npm run setup   # runs anchor build + codama:js together
+npm run dev
+```
 
 ## Testing
 
-Tests use [LiteSVM](https://github.com/LiteSVM/litesvm), a fast lightweight Solana VM for testing.
+Tests are written in Rust using [LiteSVM](https://github.com/LiteSVM/litesvm) — a fast
+in-memory Solana VM. No running validator needed.
 
+### Run the tests
 ```bash
-npm run anchor-build   # Build the program first
-npm run anchor-test    # Run tests
+# Build the program first (tests need the compiled .so file)
+cd anchor
+anchor build
+
+# Run all tests
+cargo test
+
+# Run tests with program log output
+cargo test -- --nocapture
 ```
 
-The tests are in `anchor/programs/vault/src/tests.rs` and automatically use the program ID from `declare_id!`.
-
-## Regenerating the Client
-
-If you modify the program, regenerate the TypeScript client:
-
-```bash
-npm run setup   # Or: npm run anchor-build && npm run codama:js
+### Test file location
+```
+anchor/programs/voting/src/tests.rs
 ```
 
-This uses [Codama](https://github.com/codama-idl/codama) to generate a type-safe client from the Anchor IDL.
+### What is tested
+
+- `test_initialize_poll` — creates a poll and verifies candidate count starts at 0
+- `test_initialize_candidate` — adds a candidate and verifies poll candidate count increments
+- `test_vote` — casts a vote and verifies the candidate vote count increments
+- `test_multiple_votes` — simulates 3 different users voting and verifies all votes counted
+- `test_multiple_candidates` — creates 2 candidates and verifies votes are tracked independently
+
+## Notes on tooling
+
+### Why LiteSVM instead of anchor-bankrun?
+
+`anchor-bankrun` is deprecated. LiteSVM is the current recommended replacement — it's faster,
+actively maintained, and tests run directly in Rust without a JavaScript layer.
+
+### Why Rust tests instead of Mocha?
+
+The tutorial used Mocha (JavaScript) for testing via `anchor test`. This project uses
+Rust native tests instead because:
+- No JavaScript toolchain issues
+- Tests live close to the program code
+- Rust tests catch type errors at compile time
+- LiteSVM integrates naturally with Rust
+
+### Why `--no-turbopack`?
+
+Turbopack (Next.js's new bundler) has compatibility issues with some Solana packages.
+The dev script uses `--no-turbopack` to avoid these issues.
+
+## Regenerating the client
+
+If you modify the Anchor program, regenerate the TypeScript client:
+```bash
+npm run setup   # rebuilds program + regenerates client
+```
 
 ## Learn More
 
-- [Solana Docs](https://solana.com/docs) - core concepts and guides
-- [Anchor Docs](https://www.anchor-lang.com/docs) - program development framework
-- [Deploying Programs](https://solana.com/docs/programs/deploying) - deployment guide
-- [framework-kit](https://github.com/solana-foundation/framework-kit) - the React hooks used here
-- [Codama](https://github.com/codama-idl/codama) - client generation from IDL
+- [Solana Docs](https://solana.com/docs) — core concepts and RPC
+- [Anchor Docs](https://www.anchor-lang.com/docs) — program development framework
+- [LiteSVM](https://github.com/LiteSVM/litesvm) — fast Solana VM for testing
+- [Codama](https://github.com/codama-idl/codama) — type-safe client generation from IDL
+- [framework-kit](https://github.com/solana-foundation/framework-kit) — React hooks used here
+- [Solana Faucet](https://faucet.solana.com) — get free devnet SOL

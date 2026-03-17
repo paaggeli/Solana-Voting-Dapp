@@ -13,7 +13,7 @@
     "setup": "npm run anchor-build && npm run codama:js",
     "start": "next start"
   },
-  "description": "Next.js, Tailwind, @solana/react-hooks, Anchor vault program",
+  "description": "Next.js, Tailwind, @solana/react-hooks, Anchor voting program",
   "keywords": [
     "anchor",
     "kit",
@@ -28,7 +28,9 @@
   "dependencies": {
     "@solana/client": "^1.2.0",
     "@solana/kit": "^5.1.0",
+    "@solana/react": "^6.3.1",
     "@solana/react-hooks": "^1.1.5",
+    "@wallet-standard/react": "^1.0.1",
     "next": "16.0.10",
     "react": "19.2.3",
     "react-dom": "19.2.3",
